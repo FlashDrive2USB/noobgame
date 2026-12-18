@@ -1609,5 +1609,56 @@
       townLoop();
     })();
   </script>
+    <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getDatabase, ref, set, onValue, onDisconnect } from "https://gstatic.com";
+
+    const firebaseConfig = {
+     apiKey: "AIzaSyDdumkCD1YbgaZi1eLyfKRsB-vbn1ifa1E",
+     authDomain: "waffle-town-5903e.firebaseapp.com",
+     databaseURL: "https://waffle-town-5903e-default-rtdb.asia-southeast1.firebasedatabase.app",
+     projectId: "waffle-town-5903e",
+     storageBucket: "waffle-town-5903e.firebasestorage.app",
+     messagingSenderId: "138830213273",
+     appId: "1:138830213273:web:92a0ef4dc47bf60c108808",
+     measurementId: "G-R9M4WVG99T"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const myId = "noob_" + Math.random().toString(36).substring(2, 7);
+    const myRef = ref(db, "players/" + myId);
+
+    // 關閉分頁時自動從地圖上移除玩家
+    onDisconnect(myRef).remove();
+
+    window.multiplayer = {
+      id: myId,
+      others: {},
+      sync(payload) {
+        set(myRef, { ...payload, updatedAt: Date.now() });
+      }
+    };
+
+    onValue(ref(db, "players"), (snapshot) => {
+      const all = snapshot.val() || {};
+      const now = Date.now();
+      const activeOthers = {};
+      let count = 0;
+
+      for (const [id, p] of Object.entries(all)) {
+        if (p && now - (p.updatedAt || 0) < 30000) {
+          count++;
+          if (id !== myId) activeOthers[id] = p;
+        }
+      }
+
+      window.multiplayer.others = activeOthers;
+      const badge = document.getElementById("online-count-badge");
+      if (badge) badge.textContent = "🟢 " + Math.max(1, count) + " Online";
+    });
+  </script>
+
 </body>
 </html>
