@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noob Waffle Hat Maker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      background: #fef3c7;
+      color: #111827;
+    }
+
+    .btn-blocky {
+      border: 3px solid #111827;
+      box-shadow: 0 4px 0 #111827;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+    .btn-blocky:hover { filter: brightness(1.04); }
+    .btn-blocky:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #111827;
+    }
+
+    .card-blocky {
+      border: 3px solid #111827;
+      box-shadow: 0 6px 0 #111827;
+    }
+
+    canvas { display: block; }
+
+    /* Subtle floating motion */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float { animation: floatSoft 2.6s ease-in-out infinite; }
+
+    /* Cozy cream-and-honey tiled backsplash */
+    .bakery-tile-wall {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(254,240,138,0.88) 0%, rgba(253,230,138,0.34) 40%, rgba(120,53,15,0.22) 88%),
+        linear-gradient(180deg, rgba(255,251,235,0.82) 0%, rgba(254,243,199,0.92) 100%),
+        repeating-linear-gradient(0deg, transparent 0px, transparent 27px, rgba(180,83,9,0.13) 27px, rgba(180,83,9,0.13) 29px),
+        repeating-linear-gradient(90deg, transparent 0px, transparent 55px, rgba(180,83,9,0.13) 55px, rgba(180,83,9,0.13) 57px),
+        #fef3c7;
+    }
+
+    /* Butcher-block perspective wooden counter */
+    .butcher-block {
+      background:
+        radial-gradient(ellipse at 50% 24%, rgba(254,240,138,0.44) 0%, rgba(254,240,138,0.15) 34%, rgba(0,0,0,0) 70%),
+        repeating-linear-gradient(0deg, transparent, transparent 38px, rgba(69,26,3,0.22) 38px, rgba(69,26,3,0.22) 41px),
+        repeating-linear-gradient(90deg, transparent, transparent 118px, rgba(69,26,3,0.12) 118px, rgba(69,26,3,0.12) 121px),
+        linear-gradient(180deg, #b45309 0%, #92400e 52%, #78350f 100%);
+    }
+
+    /* Volumetric pendant light cone */
+    .pendant-cone {
+      clip-path: polygon(43% 0%, 57% 0%, 98% 100%, 2% 100%);
+      background: linear-gradient(180deg, rgba(254,249,195,0.48) 0%, rgba(254,240,138,0.16) 55%, rgba(254,240,138,0) 100%);
+      pointer-events: none;
+    }
+
+    /* Drifting golden dust motes */
+    @keyframes moteDrift {
+      0%, 100% { transform: translateY(0px) translateX(0px); opacity: 0.25; }
+      50% { transform: translateY(-14px) translateX(8px); opacity: 0.85; }
+    }
+    .dust-mote {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 9999px;
+      background: #fef08a;
+      box-shadow: 0 0 6px 2px rgba(254,240,138,0.85);
+      pointer-events: none;
+      animation: moteDrift 4.2s ease-in-out infinite;
+    }
+
+    /* Curling steam wisps from waffle iron */
+    @keyframes steamRise {
+      0% { transform: translateY(0px) translateX(0px) scale(0.8); opacity: 0; }
+      25% { opacity: 0.55; }
+      70% { opacity: 0.35; }
+      100% { transform: translateY(-50px) translateX(10px) scale(1.45); opacity: 0; }
+    }
+    .steam-wisp {
+      position: absolute;
+      width: 14px;
+      height: 28px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 72%);
+      filter: blur(2px);
+      pointer-events: none;
+      animation: steamRise 2.4s ease-out infinite;
+    }
+
+    /* Tabletop messy props */
+    .table-prop {
+      position: absolute;
+      transition: transform 0.14s ease, filter 0.14s ease;
+      touch-action: none;
+    }
+    .table-prop:hover {
+      filter: brightness(1.06);
+      z-index: 25 !important;
+    }
+    .table-prop.is-dragging {
+      opacity: 0.35;
+      transform: scale(0.92);
+    }
+
+    .flour-dust {
+      background: radial-gradient(circle, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.2) 45%, rgba(255,255,255,0) 72%);
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    .gingham-napkin {
+      background-color: #fff1f2;
+      background-image:
+        linear-gradient(90deg, rgba(244,63,94,0.22) 50%, transparent 50%),
+        linear-gradient(rgba(244,63,94,0.22) 50%, transparent 50%);
+      background-size: 16px 16px;
+      box-shadow: 0 6px 12px rgba(69,26,3,0.35);
+    }
+
+    .ceramic-bowl {
+      box-shadow:
+        inset 0 4px 8px rgba(0,0,0,0.28),
+        inset 0 -2px 4px rgba(255,255,255,0.45),
+        0 10px 14px rgba(69,26,3,0.42);
+    }
+
+    .glass-jar {
+      box-shadow:
+        inset 4px 0 6px rgba(255,255,255,0.75),
+        inset -3px -2px 6px rgba(0,0,0,0.12),
+        0 10px 14px rgba(69,26,3,0.38);
+    }
+    .glass-jar::after {
+      content: '';
+      position: absolute;
+      top: 12px;
+      left: 6px;
+      width: 5px;
+      height: 22px;
+      border-radius: 9999px;
+      background: rgba(255,255,255,0.72);
+      pointer-events: none;
+    }
+
+    @keyframes ironPulse {
+      0% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.07); filter: brightness(1.16); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    .iron-sizzle { animation: ironPulse 0.36s ease; }
+
+    .iron-hover-glow {
+      box-shadow: 0 0 28px 10px rgba(254,240,138,0.88), 0 18px 28px rgba(0,0,0,0.45) !important;
+      transform: scale(1.05);
+    }
+
+    /* Cozy wooden dressing room wallpaper */
+    .wardrobe-room {
+      background:
+        radial-gradient(circle at 50% 25%, rgba(254,249,195,0.55) 0%, rgba(254,243,199,0.2) 55%, rgba(120,53,15,0.18) 100%),
+        repeating-linear-gradient(90deg, rgba(146,64,14,0.08) 0px, rgba(146,64,14,0.08) 2px, transparent 2px, transparent 36px),
+        #fef3c7;
+    }
+
+    .hat-tray-scroll::-webkit-scrollbar { height: 6px; }
+    .hat-tray-scroll::-webkit-scrollbar-thumb {
+      background: rgba(254,240,138,0.5);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================
+       VIEW 1: FULL-SCREEN 2D DVC-STYLE WAFFLE TOWN HUB
+       ========================================================= -->
+  <section id="town-view" class="relative w-full h-full overflow-hidden">
+    <canvas id="town-canvas" class="w-full h-full cursor-pointer"></canvas>
+
+    <!-- Minimal floating top bar -->
+    <header class="pointer-events-none fixed top-3 left-3 right-3 z-30 flex items-center justify-between gap-2">
+      <div class="pointer-events-auto bg-yellow-300/95 backdrop-blur border-3 border-gray-900 rounded-2xl px-4 py-1.5 shadow-[0_4px_0_#111827] flex items-center gap-2">
+        <span class="text-xl">🧇</span>
+        <h1 class="text-base sm:text-lg font-bold tracking-wide">Waffle Town</h1>
+      </div>
+
+      <nav class="pointer-events-auto flex items-center gap-2">
+        <button id="town-to-bakery-btn" class="btn-blocky bg-amber-200 hover:bg-amber-100 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold">
+          Bakery
+        </button>
+        <button id="town-to-wardrobe-btn" class="btn-blocky bg-pink-300 hover:bg-pink-200 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold">
+          Wardrobe
+        </button>
+        <button id="sound-toggle-btn" class="btn-blocky bg-white hover:bg-amber-50 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold" title="Toggle Sound">
+          🔊
+        </button>
+      </nav>
+    </header>
+
+    <!-- Floating enter prompt & walk hint -->
+    <div class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 px-3">
+      <button id="town-enter-btn" class="hidden pointer-events-auto btn-blocky bg-yellow-300 hover:bg-yellow-200 rounded-2xl px-5 py-2 text-sm font-bold animate-float">
+        Enter
+      </button>
+      <div id="town-hint-badge" class="bg-white/90 border-2 border-gray-900 rounded-full px-4 py-1 text-xs font-bold text-gray-800 shadow">
+        WASD / Arrows or Click to walk • Click a shop to enter
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 2: FIRST-PERSON MESSY TABLETOP BAKERY (NO BOXY UI)
+       ========================================================= -->
+  <section id="bakery-view" class="hidden relative w-full h-full flex-col overflow-hidden">
+
+    <!-- Compact Back to Town button (top-left) -->
+    <button id="bakery-back-btn" class="fixed top-3 left-3 z-40 btn-blocky bg-white/95 hover:bg-amber-50 rounded-xl px-3 py-1.5 text-xs font-bold">
+      ← Back to Town
+    </button>
+
+    <!-- Small live mini-Noob corner preview (top-right) -->
+    <div class="fixed top-2 right-3 z-40 flex flex-col items-center pointer-events-none">
+      <canvas id="bakery-noob-canvas" width="96" height="104" class="drop-shadow-md"></canvas>
+    </div>
+
+    <!-- UPPER SCENE: Cozy Cream-and-Honey Tiled Backsplash Wall -->
+    <div class="bakery-tile-wall relative w-full h-[36vh] min-h-[210px] flex flex-col items-center justify-end overflow-visible">
+
+      <!-- Volumetric pendant light cone -->
+      <div class="pendant-cone absolute top-11 left-1/2 -translate-x-1/2 w-[320px] sm:w-[460px] h-full z-10"></div>
+
+      <!-- Drifting golden dust motes -->
+      <div class="dust-mote top-16 left-[43%]" style="animation-delay: 0s;"></div>
+      <div class="dust-mote top-24 left-[56%]" style="animation-delay: 1.2s;"></div>
+      <div class="dust-mote top-32 left-[47%]" style="animation-delay: 2.3s;"></div>
+      <div class="dust-mote top-20 left-[52%]" style="animation-delay: 0.6s;"></div>
+
+      <!-- Left wall: Floating wooden spice shelf -->
+      <div class="hidden sm:flex flex-col items-start absolute top-14 left-6 z-10 pointer-events-none">
+        <div class="flex items-end gap-2 px-2">
+          <div class="w-4 h-7 bg-amber-300 border-2 border-gray-900 rounded-t-md"></div>
+          <div class="w-5 h-9 bg-rose-300 border-2 border-gray-900 rounded-t-md"></div>
+          <div class="w-4 h-6 bg-emerald-300 border-2 border-gray-900 rounded-t-md"></div>
+        </div>
+        <div class="w-28 h-3 bg-amber-800 border-2 border-gray-900 rounded-sm shadow"></div>
+      </div>
+
+      <!-- Left wall: Framed waffle print -->
+      <div class="hidden md:flex flex-col items-center justify-center absolute top-28 left-12 w-16 h-20 bg-amber-50 border-4 border-amber-900 rounded-sm shadow-md -rotate-2 z-10 pointer-events-none">
+        <span class="text-2xl">🧇</span>
+        <span class="text-[7px] font-bold uppercase tracking-widest text-amber-900/80 mt-0.5">Fresh</span>
+      </div>
+
+      <!-- Right wall: Brass hanging rail with copper utensils -->
+      <div class="hidden sm:flex flex-col items-center absolute top-24 right-28 z-10 pointer-events-none">
+        <div class="w-32 h-1.5 bg-amber-600 border border-gray-900 rounded-full shadow"></div>
+        <div class="flex items-start gap-5 -mt-0.5">
+          <span class="text-2xl drop-shadow rotate-3">🥄</span>
+          <span class="text-2xl drop-shadow -rotate-3">🍴</span>
+          <span class="text-2xl drop-shadow rotate-2">🫖</span>
+        </div>
+      </div>
+
+      <!-- Potted herb plant on back edge -->
+      <div class="hidden sm:flex flex-col items-center absolute -bottom-1 right-6 z-10 pointer-events-none drop-shadow-md">
+        <span class="text-3xl -mb-2">🌿</span>
+        <div class="w-8 h-6 bg-orange-600 border-2 border-gray-900 rounded-b-lg rounded-t-sm"></div>
+      </div>
+
+      <!-- Hanging pendant light -->
+      <div class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 flex flex-col items-center z-20">
+        <div class="w-1 h-8 bg-gray-900"></div>
+        <div class="w-20 h-8 bg-gray-800 border-3 border-gray-900 rounded-t-full shadow-lg"></div>
+        <div class="w-7 h-3 bg-yellow-100 rounded-b-full shadow-[0_0_42px_18px_rgba(254,240,138,0.95)]"></div>
+      </div>
+
+      <!-- Subtle floating status quote -->
+      <div id="bakery-quote" class="relative z-10 mb-3 text-xs sm:text-sm font-bold text-amber-950/90 bg-white/80 rounded-full px-4 py-0.5 shadow-sm">
+        Drag bowls &amp; jars onto the iron — or just tap!
+      </div>
+    </div>
+
+    <!-- LOWER SCENE: Perspective Butcher-Block Wooden Counter -->
+    <div id="messy-table" class="butcher-block relative flex-1 w-full border-t-4 border-gray-900 overflow-hidden">
+
+      <!-- Ambient messy tabletop props -->
+      <div class="flour-dust absolute w-44 h-28 top-[14%] left-[12%] -rotate-12"></div>
+      <div class="flour-dust absolute w-36 h-20 bottom-[22%] right-[18%] rotate-6"></div>
+      <div class="flour-dust absolute w-24 h-16 top-[56%] left-[38%] rotate-12"></div>
+
+      <!-- Gingham cloth napkin -->
+      <div class="gingham-napkin pointer-events-none absolute top-[10%] left-[27%] w-16 h-14 -rotate-12 rounded-sm border border-rose-300/60"></div>
+
+      <!-- Wooden rolling pin -->
+      <div class="pointer-events-none hidden sm:flex items-center absolute top-[66%] left-[24%] -rotate-[18deg] drop-shadow-md">
+        <div class="w-4 h-2.5 bg-amber-900 border border-gray-900 rounded-l-full"></div>
+        <div class="w-16 h-4 bg-amber-300 border-2 border-gray-900 rounded-sm"></div>
+        <div class="w-4 h-2.5 bg-amber-900 border border-gray-900 rounded-r-full"></div>
+      </div>
+
+      <!-- Butter dish -->
+      <div class="pointer-events-none absolute top-[12%] right-[29%] rotate-6 text-2xl drop-shadow" title="Butter Dish">🧈</div>
+
+      <!-- Wooden whisk -->
+      <div class="pointer-events-none hidden sm:block absolute top-[54%] right-[28%] rotate-[28deg] text-2xl drop-shadow opacity-90" title="Whisk">🥄</div>
+
+      <!-- Tilted handwritten recipe note -->
+      <div class="pointer-events-none hidden md:block absolute bottom-[24%] right-[5%] -rotate-6 bg-amber-50 border-2 border-amber-900/40 px-2.5 py-1.5 text-[10px] font-bold text-amber-900/85 shadow-md rounded-sm leading-tight">
+        waffle tip:<br />green = golden!<br />no rush ✨
+      </div>
+
+      <!-- LEFT: Scattered draggable batter bowls (injected by JS) -->
+      <div id="batter-scatter" class="absolute inset-y-0 left-0 w-[34%] sm:w-[32%] pointer-events-none"></div>
+
+      <!-- CENTER: Waffle iron + curling steam + Cook/Stop bar + Save Hat -->
+      <div class="absolute left-1/2 top-[39%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2 z-20">
+        <span id="cook-status-badge" class="text-[11px] font-bold text-amber-950 bg-yellow-100/95 border-2 border-gray-900 rounded-full px-3 py-0.5 shadow">
+          Ready to cook
+        </span>
+
+        <div id="iron-drop-zone" class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gray-800 border-4 border-gray-900 flex items-center justify-center shadow-[0_18px_28px_rgba(0,0,0,0.45)] ring-4 ring-amber-950/60 cursor-pointer transition-transform duration-150">
+          <!-- Curling steam wisps -->
+          <div class="steam-wisp -top-5 left-[28%]" style="animation-delay: 0s;"></div>
+          <div class="steam-wisp -top-6 left-[52%]" style="animation-delay: 0.9s;"></div>
+          <div class="steam-wisp -top-4 left-[68%]" style="animation-delay: 1.6s;"></div>
+          <canvas id="iron-waffle-canvas" width="144" height="144" class="pointer-events-none"></canvas>
+          <div class="absolute -bottom-3 w-16 h-4 bg-gray-900 rounded-full border-2 border-gray-700"></div>
+        </div>
+
+        <!-- Simple Cook / Stop gauge directly beneath iron -->
+        <div class="w-44 sm:w-52 flex flex-col gap-1.5 items-center mt-1">
+          <div class="relative w-full h-3.5 bg-gradient-to-r from-amber-200 via-emerald-400 to-red-500 rounded-full border-2 border-gray-900 overflow-hidden shadow">
+            <div class="absolute top-0 bottom-0 left-[38%] w-[24%] bg-emerald-300/60 border-x-2 border-gray-900"></div>
+            <div id="cook-marker" class="absolute top-0 bottom-0 w-2 bg-gray-900 rounded-full" style="left: 0%"></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="cook-start-btn" class="btn-blocky bg-yellow-300 hover:bg-yellow-200 rounded-full px-4 py-1 text-xs font-bold">
+              🔥 Cook
+            </button>
+            <button id="cook-stop-btn" class="hidden btn-blocky bg-emerald-400 hover:bg-emerald-300 rounded-full px-4 py-1 text-xs font-bold">
+              ✋ Stop!
+            </button>
+            <button id="save-hat-btn" class="btn-blocky bg-amber-200 hover:bg-amber-100 rounded-full px-3.5 py-1 text-xs font-bold">
+              🎩 Save Hat
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Scattered draggable topping jars (injected by JS) -->
+      <div id="topping-scatter" class="absolute inset-y-0 right-0 w-[34%] sm:w-[32%] pointer-events-none"></div>
+
+      <!-- Tiny floating paint dots tucked into bottom-left corner (Shirt & Pants colors) -->
+      <div class="absolute bottom-20 left-3 z-30 flex flex-col gap-1 bg-amber-950/35 px-2 py-1.5 rounded-full backdrop-blur-[2px]">
+        <div id="bakery-torso-dots" class="flex items-center gap-1" title="Shirt Color"></div>
+        <div id="bakery-legs-dots" class="flex items-center gap-1" title="Pants Color"></div>
+      </div>
+
+      <!-- BOTTOM EDGE: Wooden hat tray displaying saved waffle hats -->
+      <div class="hat-tray-scroll absolute bottom-2 left-1/2 -translate-x-1/2 w-[94%] max-w-2xl z-20 flex items-center gap-2 overflow-x-auto pb-1 px-3 rounded-2xl bg-amber-950/50 border-t-2 border-amber-800/70 shadow-inner">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-100/90 shrink-0 mr-1">Tray:</span>
+        <div id="bakery-hat-tray" class="flex items-center gap-2 min-h-[60px]"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 3: WARDROBE SHOP (Cozy wooden dressing room)
+       ========================================================= -->
+  <section id="wardrobe-view" class="hidden wardrobe-room w-full h-full flex-col items-center justify-center p-4 overflow-y-auto">
+    <div class="card-blocky w-full max-w-lg bg-amber-50/95 rounded-3xl p-5 flex flex-col gap-4 my-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-xl font-bold flex items-center gap-2">👕 Wardrobe Shop</h2>
+        <div class="flex items-center gap-2">
+          <button id="wardrobe-to-bakery-btn" class="btn-blocky bg-amber-200 hover:bg-amber-100 rounded-xl px-3 py-1 text-xs font-bold">
+            🧇 Go to Bakery
+          </button>
+          <button id="wardrobe-back-btn" class="btn-blocky bg-white hover:bg-gray-100 rounded-xl px-3 py-1 text-xs font-bold">
+            ← Back to Town
+          </button>
+        </div>
+      </div>
+
+      <!-- Large live Noob preview -->
+      <div class="bg-sky-200 border-3 border-gray-900 rounded-2xl p-4 flex items-center justify-center overflow-visible">
+        <canvas id="wardrobe-preview-canvas" width="200" height="210"></canvas>
+      </div>
+
+      <!-- Torso & Legs color pickers -->
+      <div class="bg-white border-2 border-gray-900 rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex flex-col gap-1.5">
+          <span class="text-xs font-bold uppercase text-gray-600">Torso Color</span>
+          <div id="wardrobe-torso-row" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <span class="text-xs font-bold uppercase text-gray-600">Legs Color</span>
+          <div id="wardrobe-legs-row" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+      </div>
+
+      <!-- Saved Hat Rack -->
+      <div class="bg-white border-2 border-gray-900 rounded-2xl p-3 flex flex-col gap-2">
+        <span class="text-xs font-bold uppercase text-gray-600">Hat Rack (Click to equip)</span>
+        <div id="wardrobe-hat-rack" class="flex items-center gap-2 flex-wrap min-h-[64px]"></div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. DATA & DEFAULT STATE
+      // =========================================================
+      const STORAGE_KEY = 'noobWaffleHatMaker_v2';
+
+      const BATTERS = [
+        { id: 'classic', label: 'Classic', emoji: '🧈', base: '#FBBF24', shade: '#B45309', top: '6%', left: '10%', rot: -8 },
+        { id: 'matcha', label: 'Matcha', emoji: '🍵', base: '#4ADE80', shade: '#15803D', top: '24%', left: '48%', rot: 7 },
+        { id: 'choco', label: 'Choco', emoji: '🍫', base: '#78350F', shade: '#451A03', top: '42%', left: '8%', rot: -11 },
+        { id: 'blueberry', label: 'Blueberry', emoji: '🫐', base: '#60A5FA', shade: '#1D4ED8', top: '58%', left: '46%', rot: 8 },
+        { id: 'strawberry', label: 'Strawberry', emoji: '🍓', base: '#F472B6', shade: '#BE185D', top: '12%', left: '54%', rot: 5 },
+        { id: 'ube', label: 'Ube', emoji: '🍠', base: '#A78BFA', shade: '#6D28D9', top: '68%', left: '12%', rot: -6 },
+        { id: 'rainbow', label: 'Rainbow', emoji: '🌈', base: 'rainbow', shade: '#7C3AED', top: '76%', left: '48%', rot: -4 }
+      ];
+
+      const TOPPINGS = [
+        { id: 'syrup', label: 'Syrup', emoji: '🍯', top: '6%', right: '12%', rot: 8 },
+        { id: 'butter', label: 'Butter', emoji: '🧈', top: '24%', right: '48%', rot: -7 },
+        { id: 'cream', label: 'Cream', emoji: '🍦', top: '40%', right: '10%', rot: 6 },
+        { id: 'berries', label: 'Berries', emoji: '🍓', top: '56%', right: '46%', rot: -10 },
+        { id: 'sprinkles', label: 'Sprinkles', emoji: '🎉', top: '12%', right: '52%', rot: -5 },
+        { id: 'chocoChips', label: 'Choco Chips', emoji: '🍪', top: '66%', right: '14%', rot: 11 }
+      ];
+
+      const AVATAR_COLORS = [
+        { id: 'blue', label: 'Blue', main: '#2563EB' },
+        { id: 'green', label: 'Green', main: '#65A30D' },
+        { id: 'red', label: 'Red', main: '#EF4444' },
+        { id: 'pink', label: 'Pink', main: '#EC4899' },
+        { id: 'purple', label: 'Purple', main: '#9333EA' },
+        { id: 'orange', label: 'Orange', main: '#F97316' },
+        { id: 'yellow', label: 'Yellow', main: '#FACC15' },
+        { id: 'black', label: 'Midnight', main: '#1F2937' },
+        { id: 'rainbow', label: 'Rainbow', main: 'rainbow', swatch: 'linear-gradient(135deg,#ff4d4d,#ffd93d,#4ade80,#38bdf8,#c084fc)' }
+      ];
+
+      const state = {
+        view: 'town',
+        batter: 'classic',
+        toppings: ['syrup', 'butter'],
+        cookResult: 'golden',
+        hats: [],
+        wornHat: null,
+        torsoColor: 'blue',
+        legsColor: 'green',
+        soundOn: true,
+        cooking: false,
+        cookPos: 0,
+        cookDir: 1,
+        cookRaf: null
+      };
+
+      // =========================================================
+      // 2. GUARDED DOM LOOKUPS
+      // =========================================================
+      const $ = id => document.getElementById(id);
+
+      const townView = $('town-view');
+      const townCanvas = $('town-canvas');
+      const townToBakeryBtn = $('town-to-bakery-btn');
+      const townToWardrobeBtn = $('town-to-wardrobe-btn');
+      const townEnterBtn = $('town-enter-btn');
+      const townHintBadge = $('town-hint-badge');
+      const soundToggleBtn = $('sound-toggle-btn');
+
+      const bakeryView = $('bakery-view');
+      const bakeryBackBtn = $('bakery-back-btn');
+      const bakeryNoobCanvas = $('bakery-noob-canvas');
+      const bakeryQuote = $('bakery-quote');
+      const batterScatter = $('batter-scatter');
+      const toppingScatter = $('topping-scatter');
+      const ironDropZone = $('iron-drop-zone');
+      const ironWaffleCanvas = $('iron-waffle-canvas');
+      const cookStatusBadge = $('cook-status-badge');
+      const cookMarker = $('cook-marker');
+      const cookStartBtn = $('cook-start-btn');
+      const cookStopBtn = $('cook-stop-btn');
+      const saveHatBtn = $('save-hat-btn');
+      const bakeryTorsoDots = $('bakery-torso-dots');
+      const bakeryLegsDots = $('bakery-legs-dots');
+      const bakeryHatTray = $('bakery-hat-tray');
+
+      const wardrobeView = $('wardrobe-view');
+      const wardrobeToBakeryBtn = $('wardrobe-to-bakery-btn');
+      const wardrobeBackBtn = $('wardrobe-back-btn');
+      const wardrobePreviewCanvas = $('wardrobe-preview-canvas');
+      const wardrobeTorsoRow = $('wardrobe-torso-row');
+      const wardrobeLegsRow = $('wardrobe-legs-row');
+      const wardrobeHatRack = $('wardrobe-hat-rack');
+
+      // =========================================================
+      // 3. SUBTLE WEB AUDIO SOUNDS
+      // =========================================================
+      let audioCtx = null;
+      function getAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        return audioCtx;
+      }
+
+      function playPop(freq, duration) {
+        if (!state.soundOn) return;
+        try {
+          const ctx = getAudio();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const f = freq || 520;
+          const d = duration || 0.08;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.35, ctx.currentTime + d);
+          gain.gain.setValueAtTime(0.07, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + d);
+        } catch (e) {}
+      }
+
+      function playChime() {
+        playPop(523, 0.1);
+        setTimeout(() => playPop(659, 0.1), 75);
+        setTimeout(() => playPop(784, 0.15), 150);
+      }
+
+      // =========================================================
+      // 4. LOCALSTORAGE PERSISTENCE
+      // =========================================================
+      function saveUserData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            batter: state.batter,
+            toppings: state.toppings,
+            cookResult: state.cookResult,
+            hats: state.hats,
+            wornHat: state.wornHat,
+            torsoColor: state.torsoColor,
+            legsColor: state.legsColor
+          }));
+        } catch (e) {}
+      }
+
+      function loadUserData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const d = JSON.parse(raw);
+          if (d.batter && BATTERS.some(b => b.id === d.batter)) state.batter = d.batter;
+          if (Array.isArray(d.toppings)) state.toppings = d.toppings;
+          if (d.cookResult) state.cookResult = d.cookResult;
+          if (Array.isArray(d.hats)) state.hats = d.hats;
+          if (d.wornHat) state.wornHat = d.wornHat;
+          if (d.torsoColor) state.torsoColor = d.torsoColor;
+          if (d.legsColor) state.legsColor = d.legsColor;
+        } catch (e) {}
+      }
+
+      // =========================================================
+      // 5. COLOR & WAFFLE/NOOB CANVAS DRAWING HELPERS
+      // =========================================================
+      function getFillStyle(ctx, colorId, x, y, w, h) {
+        if (colorId === 'rainbow') {
+          const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+          grad.addColorStop(0, '#ff4d4d');
+          grad.addColorStop(0.25, '#ffd93d');
+          grad.addColorStop(0.5, '#4ade80');
+          grad.addColorStop(0.75, '#38bdf8');
+          grad.addColorStop(1, '#c084fc');
+          return grad;
+        }
+        const found = AVATAR_COLORS.find(c => c.id === colorId);
+        return found ? found.main : '#2563EB';
+      }
+
+      function drawWaffle(ctx, cx, cy, r, batterId, toppings, cookResult, flatHat) {
+        const b = BATTERS.find(x => x.id === batterId) || BATTERS[0];
+        let base = b.base;
+        let shade = b.shade;
+        if (cookResult === 'undercooked') { base = '#FEF3C7'; shade = '#D97706'; }
+        else if (cookResult === 'crispy') { base = '#D97706'; shade = '#78350F'; }
+        else if (cookResult === 'burnt') { base = '#451A03'; shade = '#1C1917'; }
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (flatHat) ctx.scale(1, 0.58);
+
+        if (batterId === 'rainbow' && cookResult !== 'galaxy') {
+          const rainbow = ctx.createLinearGradient(-r, -r, r, r);
+          rainbow.addColorStop(0, '#ff4d4d');
+          rainbow.addColorStop(0.22, '#ffd93d');
+          rainbow.addColorStop(0.45, '#4ade80');
+          rainbow.addColorStop(0.68, '#38bdf8');
+          rainbow.addColorStop(1, '#c084fc');
+          base = rainbow;
+        }
+        ctx.fillStyle = base;
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = Math.max(2, r * 0.085);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Waffle grid pockets
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = shade;
+        const step = r * 0.44;
+        const box = r * 0.28;
+        for (let gx = -r; gx <= r; gx += step) {
+          for (let gy = -r; gy <= r; gy += step) {
+            ctx.beginPath();
+            ctx.rect(gx - box / 2, gy - box / 2, box, box);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        const list = Array.isArray(toppings) ? toppings : [];
+        if (list.includes('syrup')) {
+          ctx.fillStyle = '#92400E';
+          ctx.beginPath(); ctx.arc(0, -r * 0.05, r * 0.42, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath();
+          ctx.arc(-r * 0.22, r * 0.32, r * 0.14, 0, Math.PI * 2);
+          ctx.arc(r * 0.24, r * 0.28, r * 0.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (list.includes('butter')) {
+          ctx.fillStyle = '#FEF08A';
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = 1.8;
+          ctx.fillRect(-r * 0.2, -r * 0.2, r * 0.4, r * 0.4);
+          ctx.strokeRect(-r * 0.2, -r * 0.2, r * 0.4, r * 0.4);
+        }
+        if (list.includes('cream')) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(0, -r * 0.14, r * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        if (list.includes('berries')) {
+          ctx.fillStyle = '#F43F5E';
+          [[-0.35, -0.24], [0.35, -0.2], [0.04, 0.36]].forEach(([px, py]) => {
+            ctx.beginPath(); ctx.arc(px * r, py * r, r * 0.14, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        if (list.includes('sprinkles')) {
+          const cols = ['#F43F5E', '#38BDF8', '#4ADE80', '#FACC15', '#C084FC'];
+          for (let i = 0; i < 10; i++) {
+            const ang = (i / 10) * Math.PI * 2;
+            const dist = r * 0.52;
+            ctx.fillStyle = cols[i % cols.length];
+            ctx.beginPath();
+            ctx.arc(Math.cos(ang) * dist, Math.sin(ang) * dist, r * 0.06, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (list.includes('chocoChips')) {
+          ctx.fillStyle = '#3B1D0A';
+          [[-0.24, 0.15], [0.22, 0.12], [-0.14, -0.44], [0.24, -0.4]].forEach(([px, py]) => {
+            ctx.beginPath(); ctx.arc(px * r, py * r, r * 0.08, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+        if (cookResult === 'galaxy') {
+          // Galaxy secret finish in the game's chunky, outlined cartoon style.
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.84, 0, Math.PI * 2);
+          ctx.clip();
+
+          const space = ctx.createLinearGradient(-r, -r, r, r);
+          space.addColorStop(0, '#30205f');
+          space.addColorStop(0.52, '#56358b');
+          space.addColorStop(1, '#211747');
+          ctx.fillStyle = space;
+          ctx.fillRect(-r, -r, r * 2, r * 2);
+
+          // Flat nebula patches, like the game's painted cartoon textures.
+          ctx.fillStyle = '#7650a6';
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.22, -r * 0.08, r * 0.40, r * 0.17, -0.55, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#39265f';
+          ctx.beginPath();
+          ctx.ellipse(r * 0.27, r * 0.27, r * 0.34, r * 0.15, -0.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Keep a subtle waffle-pocket pattern visible through the galaxy.
+          ctx.fillStyle = 'rgba(20, 12, 48, 0.32)';
+          const pocket = r * 0.19;
+          for (let gx = -r; gx <= r; gx += r * 0.42) {
+            for (let gy = -r; gy <= r; gy += r * 0.42) {
+              ctx.fillRect(gx - pocket / 2, gy - pocket / 2, pocket, pocket);
+            }
+          }
+
+          // Crisp little pixel-cartoon stars with dark outlines; no neon glow.
+          const starPoints = [
+            [-0.42, -0.27, 0.095], [0.22, -0.39, 0.075],
+            [0.43, 0.05, 0.085], [-0.12, 0.34, 0.10],
+            [0.30, 0.39, 0.055], [-0.48, 0.30, 0.05]
+          ];
+          starPoints.forEach(([sx, sy, scale], index) => {
+            const x = sx * r, y = sy * r, z = scale * r;
+            ctx.beginPath();
+            ctx.moveTo(x, y - z);
+            ctx.lineTo(x + z * 0.30, y - z * 0.30);
+            ctx.lineTo(x + z, y);
+            ctx.lineTo(x + z * 0.30, y + z * 0.30);
+            ctx.lineTo(x, y + z);
+            ctx.lineTo(x - z * 0.30, y + z * 0.30);
+            ctx.lineTo(x - z, y);
+            ctx.lineTo(x - z * 0.30, y - z * 0.30);
+            ctx.closePath();
+            ctx.fillStyle = index % 3 === 0 ? '#FFF1A8' : (index % 3 === 1 ? '#FFFFFF' : '#BFE8FF');
+            ctx.strokeStyle = '#17112f';
+            ctx.lineWidth = Math.max(1.5, r * 0.035);
+            ctx.fill();
+            ctx.stroke();
+          });
+
+          // A few tiny square sparkles finish the topping without clutter.
+          ctx.fillStyle = '#FFF1A8';
+          [[-0.20, -0.48], [0.05, -0.10], [0.48, -0.25], [-0.34, 0.08], [0.08, 0.48]]
+            .forEach(([x, y]) => ctx.fillRect(x * r - r * 0.018, y * r - r * 0.018, r * 0.036, r * 0.036));
+
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function createWaffleThumb(hat, size) {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        drawWaffle(ctx, size / 2, size / 2, size * 0.42, hat.batter, hat.toppings, hat.cookResult || 'golden', true);
+        return c;
+      }
+
+      function drawNoobCharacter(ctx, cx, bottomY, scale, torsoId, legsId, hat) {
+        ctx.save();
+        ctx.translate(cx, bottomY);
+        ctx.scale(scale, scale);
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 3.5;
+
+        // Legs
+        ctx.fillStyle = getFillStyle(ctx, legsId, -24, -40, 48, 38);
+        ctx.fillRect(-24, -40, 22, 38); ctx.strokeRect(-24, -40, 22, 38);
+        ctx.fillRect(2, -40, 22, 38); ctx.strokeRect(2, -40, 22, 38);
+
+        // Arms
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(-44, -84, 16, 42); ctx.strokeRect(-44, -84, 16, 42);
+        ctx.fillRect(28, -84, 16, 42); ctx.strokeRect(28, -84, 16, 42);
+
+        // Torso
+        ctx.fillStyle = getFillStyle(ctx, torsoId, -26, -86, 52, 46);
+        ctx.fillRect(-26, -86, 52, 46); ctx.strokeRect(-26, -86, 52, 46);
+
+        // Head
+        ctx.fillStyle = '#FDE047';
+        ctx.fillRect(-22, -126, 44, 38); ctx.strokeRect(-22, -126, 44, 38);
+
+        // Classic Noob smile
+        ctx.fillStyle = '#111827';
+        ctx.beginPath(); ctx.arc(-8, -109, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(8, -109, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -101, 8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+        // Equipped Waffle Hat cleanly sitting on top of the head (zero clipping)
+        if (hat) {
+          drawWaffle(ctx, 0, -138, 28, hat.batter, hat.toppings, hat.cookResult || 'golden', true);
+        }
+        ctx.restore();
+      }
+
+      function applyColors() {
+        if (bakeryNoobCanvas) {
+          const ctx = bakeryNoobCanvas.getContext('2d');
+          ctx.clearRect(0, 0, bakeryNoobCanvas.width, bakeryNoobCanvas.height);
+          drawNoobCharacter(ctx, 48, 98, 0.56, state.torsoColor, state.legsColor, state.wornHat);
+        }
+        if (wardrobePreviewCanvas) {
+          const ctx = wardrobePreviewCanvas.getContext('2d');
+          ctx.clearRect(0, 0, wardrobePreviewCanvas.width, wardrobePreviewCanvas.height);
+          drawNoobCharacter(ctx, 100, 198, 1.05, state.torsoColor, state.legsColor, state.wornHat);
+        }
+      }
+
+      function updateIronPreview() {
+        if (!ironWaffleCanvas) return;
+        const ctx = ironWaffleCanvas.getContext('2d');
+        ctx.clearRect(0, 0, ironWaffleCanvas.width, ironWaffleCanvas.height);
+        drawWaffle(ctx, 72, 72, 62, state.batter, state.toppings, state.cookResult || 'golden', false);
+      }
+
+      // =========================================================
+      // 6. UI RENDERERS (Batters, Toppings, Color Pickers, Hat Trays)
+      // =========================================================
+      function applyIngredient(type, id) {
+        if (type === 'batter') {
+          state.batter = id;
+          renderBatters();
+          if (bakeryQuote) bakeryQuote.textContent = 'Switched batter! Ready to cook.';
+        } else if (type === 'topping') {
+          if (state.toppings.includes(id)) state.toppings = state.toppings.filter(x => x !== id);
+          else state.toppings.push(id);
+          renderToppings();
+          if (bakeryQuote) bakeryQuote.textContent = 'Added topping onto the waffle!';
+        }
+        playPop(580, 0.09);
+        if (ironDropZone) {
+          ironDropZone.classList.remove('iron-sizzle');
+          void ironDropZone.offsetWidth;
+          ironDropZone.classList.add('iron-sizzle');
+        }
+        updateIronPreview();
+        saveUserData();
+      }
+
+      function attachTouchDrag(el, type, id) {
+        let ghost = null;
+        el.addEventListener('touchstart', e => {
+          if (!ironDropZone) return;
+          const t = e.touches[0];
+          ghost = el.cloneNode(true);
+          ghost.style.position = 'fixed';
+          ghost.style.pointerEvents = 'none';
+          ghost.style.zIndex = '999';
+          ghost.style.left = (t.clientX - 32) + 'px';
+          ghost.style.top = (t.clientY - 32) + 'px';
+          ghost.style.transform = 'scale(1.12)';
+          document.body.appendChild(ghost);
+        }, { passive: true });
+
+        el.addEventListener('touchmove', e => {
+          if (!ghost || !ironDropZone) return;
+          const t = e.touches[0];
+          ghost.style.left = (t.clientX - 32) + 'px';
+          ghost.style.top = (t.clientY - 32) + 'px';
+          const r = ironDropZone.getBoundingClientRect();
+          const over = t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom;
+          ironDropZone.classList.toggle('iron-hover-glow', over);
+        }, { passive: true });
+
+        el.addEventListener('touchend', e => {
+          if (!ghost) return;
+          const t = e.changedTouches[0];
+          ghost.remove();
+          ghost = null;
+          if (!ironDropZone) return;
+          ironDropZone.classList.remove('iron-hover-glow');
+          const r = ironDropZone.getBoundingClientRect();
+          if (t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom) {
+            applyIngredient(type, id);
+          }
+        });
+      }
+
+      function renderBatters() {
+        if (!batterScatter) return;
+        batterScatter.innerHTML = '';
+        BATTERS.forEach(b => {
+          const active = state.batter === b.id;
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.draggable = true;
+          el.className = 'table-prop pointer-events-auto cursor-grab active:cursor-grabbing flex flex-col items-center';
+          el.style.top = b.top;
+          el.style.left = b.left;
+          el.style.transform = 'rotate(' + b.rot + 'deg)';
+          el.innerHTML =
+            '<div class="ceramic-bowl relative w-12 h-12 sm:w-14 sm:h-14 rounded-full border-3 border-gray-900 flex items-center justify-center ' +
+              (active ? 'ring-4 ring-yellow-300 scale-105' : '') + '" style="background:' + b.base + ';">' +
+              '<span class="absolute -top-3 -right-2 text-base rotate-12 pointer-events-none">🥄</span>' +
+              '<span class="text-xl drop-shadow">' + b.emoji + '</span>' +
+            '</div>' +
+            '<span class="mt-0.5 text-[10px] font-bold text-amber-50 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">' + b.label + '</span>';
+
+          el.addEventListener('dragstart', e => {
+            el.classList.add('is-dragging');
+            e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'batter', id: b.id }));
+          });
+          el.addEventListener('dragend', () => el.classList.remove('is-dragging'));
+          el.addEventListener('click', () => applyIngredient('batter', b.id));
+          attachTouchDrag(el, 'batter', b.id);
+          batterScatter.appendChild(el);
+        });
+      }
+
+      function renderToppings() {
+        if (!toppingScatter) return;
+        toppingScatter.innerHTML = '';
+        TOPPINGS.forEach(t => {
+          const active = state.toppings.includes(t.id);
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.draggable = true;
+          el.className = 'table-prop pointer-events-auto cursor-grab active:cursor-grabbing flex flex-col items-center';
+          el.style.top = t.top;
+          el.style.right = t.right;
+          el.style.transform = 'rotate(' + t.rot + 'deg)';
+          el.innerHTML =
+            '<div class="glass-jar relative w-11 h-13 sm:w-12 sm:h-14 rounded-2xl border-3 border-gray-900 flex flex-col items-center justify-center ' +
+              (active ? 'bg-pink-200 ring-4 ring-pink-400 scale-105' : 'bg-white/95') + '">' +
+              '<div class="absolute -top-2 w-7 h-2 bg-amber-300 border-2 border-gray-900 rounded-sm"></div>' +
+              '<span class="text-lg mt-1">' + t.emoji + '</span>' +
+            '</div>' +
+            '<span class="mt-0.5 text-[10px] font-bold text-amber-50 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">' + t.label + '</span>';
+
+          el.addEventListener('dragstart', e => {
+            el.classList.add('is-dragging');
+            e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'topping', id: t.id }));
+          });
+          el.addEventListener('dragend', () => el.classList.remove('is-dragging'));
+          el.addEventListener('click', () => applyIngredient('topping', t.id));
+          attachTouchDrag(el, 'topping', t.id);
+          toppingScatter.appendChild(el);
+        });
+      }
+
+      function renderColorDots(container, currentId, onPick, small) {
+        if (!container) return;
+        container.innerHTML = '';
+        AVATAR_COLORS.forEach(c => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = c.label;
+          const active = currentId === c.id;
+          const sz = small ? 'w-3.5 h-3.5' : 'w-7 h-7';
+          btn.className = sz + ' rounded-full border-2 border-gray-900 transition-transform ' +
+            (active ? 'scale-125 ring-2 ring-yellow-300' : 'hover:scale-110');
+          btn.style.background = c.swatch || c.main;
+          btn.addEventListener('click', () => {
+            playPop(600, 0.06);
+            onPick(c.id);
+            applyColors();
+            renderAllColorPickers();
+            saveUserData();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderAllColorPickers() {
+        renderColorDots(bakeryTorsoDots, state.torsoColor, id => { state.torsoColor = id; }, true);
+        renderColorDots(bakeryLegsDots, state.legsColor, id => { state.legsColor = id; }, true);
+        renderColorDots(wardrobeTorsoRow, state.torsoColor, id => { state.torsoColor = id; }, false);
+        renderColorDots(wardrobeLegsRow, state.legsColor, id => { state.legsColor = id; }, false);
+      }
+
+      function equipHat(hat) {
+        state.wornHat = hat;
+        applyColors();
+        saveUserData();
+      }
+
+      function renderHatTrays() {
+        if (bakeryHatTray) {
+          bakeryHatTray.innerHTML = '';
+          if (state.hats.length === 0) {
+            const msg = document.createElement('span');
+            msg.className = 'text-xs font-bold text-amber-200/85';
+            msg.textContent = 'Save a waffle hat to see it here!';
+            bakeryHatTray.appendChild(msg);
+          } else {
+            state.hats.forEach(hat => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'shrink-0 hover:scale-110 transition-transform p-1';
+              btn.title = 'Equip ' + (hat.cookResult || 'waffle') + ' hat';
+              btn.appendChild(createWaffleThumb(hat, 52));
+              btn.addEventListener('click', () => {
+                playPop(660, 0.08);
+                equipHat(hat);
+                if (bakeryQuote) bakeryQuote.textContent = 'Equipped your ' + (hat.cookResult || 'waffle') + ' hat!';
+              });
+              bakeryHatTray.appendChild(btn);
+            });
+          }
+        }
+
+        if (wardrobeHatRack) {
+          wardrobeHatRack.innerHTML = '';
+          if (state.hats.length === 0) {
+            const msg = document.createElement('span');
+            msg.className = 'text-xs font-bold text-gray-500';
+            msg.textContent = 'No hats yet — go bake one in the Bakery!';
+            wardrobeHatRack.appendChild(msg);
+          } else {
+            state.hats.forEach((hat, idx) => {
+              const wrap = document.createElement('div');
+              wrap.className = 'relative bg-amber-50 border-2 border-gray-900 rounded-xl p-1 flex flex-col items-center';
+
+              const equipBtn = document.createElement('button');
+              equipBtn.type = 'button';
+              equipBtn.className = 'hover:scale-105 transition-transform';
+              equipBtn.appendChild(createWaffleThumb(hat, 54));
+              equipBtn.addEventListener('click', () => {
+                playPop(660, 0.08);
+                equipHat(hat);
+              });
+
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'absolute -top-2 -right-2 w-5 h-5 rounded-full bg-rose-400 border-2 border-gray-900 text-[10px] font-bold flex items-center justify-center leading-none';
+              delBtn.textContent = '×';
+              delBtn.title = 'Remove hat';
+              delBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                playPop(340, 0.07);
+                state.hats.splice(idx, 1);
+                renderHatTrays();
+                saveUserData();
+              });
+
+              wrap.appendChild(equipBtn);
+              wrap.appendChild(delBtn);
+              wardrobeHatRack.appendChild(wrap);
+            });
+          }
+        }
+      }
+
+      // =========================================================
+      // 7. RELAXED COOK / STOP GAUGE (No timers, scores, or EXP)
+      // =========================================================
+      function startCooking() {
+        if (state.cooking) return;
+        playPop(420, 0.1);
+        state.cooking = true;
+        state.cookPos = 0;
+        state.cookDir = 1;
+        if (cookStartBtn) cookStartBtn.classList.add('hidden');
+        if (cookStopBtn) cookStopBtn.classList.remove('hidden');
+        if (cookStatusBadge) cookStatusBadge.textContent = 'Cooking...';
+
+        function step() {
+          if (!state.cooking) return;
+          state.cookPos += state.cookDir * 1;
+          if (state.cookPos >= 100) { state.cookPos = 100; state.cookDir = -1; }
+          if (state.cookPos <= 0) { state.cookPos = 0; state.cookDir = 1; }
+          if (cookMarker) cookMarker.style.left = state.cookPos + '%';
+          state.cookRaf = requestAnimationFrame(step);
+        }
+        state.cookRaf = requestAnimationFrame(step);
+      }
+
+      function stopCooking() {
+        if (!state.cooking) return;
+        state.cooking = false;
+        if (state.cookRaf) cancelAnimationFrame(state.cookRaf);
+        if (cookStopBtn) cookStopBtn.classList.add('hidden');
+        if (cookStartBtn) cookStartBtn.classList.remove('hidden');
+
+        if (Math.abs(state.cookPos - 50) <= 1) {
+          state.cookResult = 'galaxy';
+          if (cookStatusBadge) cookStatusBadge.textContent = '🌌 SECRET PERFECT!';
+          if (bakeryQuote) bakeryQuote.textContent = 'You found the secret! A galaxy waffle with star topping!';
+          playChime();
+        } else if (state.cookPos < 38) {
+          state.cookResult = 'undercooked';
+          if (cookStatusBadge) cookStatusBadge.textContent = 'Undercooked & squishy';
+          if (bakeryQuote) bakeryQuote.textContent = 'A little soft — cozy!';
+          playPop(330, 0.08);
+        } else if (state.cookPos <= 62) {
+          state.cookResult = 'golden';
+          if (cookStatusBadge) cookStatusBadge.textContent = '🌟 Golden & fluffy!';
+          if (bakeryQuote) bakeryQuote.textContent = 'Golden perfection!';
+          playChime();
+        } else if (state.cookPos <= 82) {
+          state.cookResult = 'crispy';
+          if (cookStatusBadge) cookStatusBadge.textContent = 'Crispy toasty!';
+          if (bakeryQuote) bakeryQuote.textContent = 'Nice crunch!';
+          playPop(480, 0.09);
+        } else {
+          state.cookResult = 'burnt';
+          if (cookStatusBadge) cookStatusBadge.textContent = '🔥 Burnt crisp';
+          if (bakeryQuote) bakeryQuote.textContent = 'Extra roasty!';
+          playPop(220, 0.1);
+        }
+        updateIronPreview();
+        saveUserData();
+      }
+
+      function saveCurrentHat() {
+        const hat = {
+          batter: state.batter,
+          toppings: [...state.toppings],
+          cookResult: state.cookResult || 'golden'
+        };
+        state.hats.unshift(hat);
+        if (state.hats.length > 14) state.hats.pop();
+        equipHat(hat);
+        renderHatTrays();
+        playChime();
+        if (bakeryQuote) bakeryQuote.textContent = 'Saved & equipped your new waffle hat!';
+      }
+
+      // =========================================================
+      // 8. VIEW NAVIGATION
+      // =========================================================
+      function switchView(view) {
+        state.view = view;
+        if (townView) townView.classList.toggle('hidden', view !== 'town');
+        if (bakeryView) {
+          bakeryView.classList.toggle('hidden', view !== 'bakery');
+          bakeryView.classList.toggle('flex', view === 'bakery');
+        }
+        if (wardrobeView) {
+          wardrobeView.classList.toggle('hidden', view !== 'wardrobe');
+          wardrobeView.classList.toggle('flex', view === 'wardrobe');
+        }
+        if (view === 'town') resizeTownCanvas();
+        if (view === 'bakery') { updateIronPreview(); applyColors(); renderHatTrays(); }
+        if (view === 'wardrobe') { applyColors(); renderHatTrays(); }
+      }
+
+      // =========================================================
+      // 9. 2D DVC-STYLE GOLDEN-HOUR WAFFLE TOWN HUB
+      // =========================================================
+      const player = { x: 0.5, y: 0.72, speed: 0.0042, facing: 1, walkT: 0, targetX: null, targetY: null };
+      const keys = {};
+      let activeZone = null;
+
+      const clouds = [
+        { x: 0.12, y: 0.14, s: 1.0, v: 0.00007 },
+        { x: 0.46, y: 0.09, s: 1.25, v: 0.00005 },
+        { x: 0.80, y: 0.16, s: 0.9, v: 0.00006 }
+      ];
+      const smokePuffs = [];
+
+      function resizeTownCanvas() {
+        if (!townCanvas || !townView) return;
+        const rect = townView.getBoundingClientRect();
+        townCanvas.width = Math.max(320, Math.floor(rect.width));
+        townCanvas.height = Math.max(320, Math.floor(rect.height));
+      }
+
+      function enterZone(zone) {
+        playPop(560, 0.08);
+        if (zone === 'bakery') switchView('bakery');
+        else if (zone === 'wardrobe') switchView('wardrobe');
+      }
+
+      function updateTown() {
+        if (state.view !== 'town') return;
+        let dx = 0, dy = 0;
+        if (keys['ArrowLeft'] || keys['KeyA']) dx -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) dx += 1;
+        if (keys['ArrowUp'] || keys['KeyW']) dy -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) dy += 1;
+
+        if (dx !== 0 || dy !== 0) {
+          player.targetX = null;
+          player.targetY = null;
+          const len = Math.hypot(dx, dy);
+          player.x += (dx / len) * player.speed;
+          player.y += (dy / len) * player.speed * 1.1;
+          if (dx !== 0) player.facing = dx < 0 ? -1 : 1;
+          player.walkT += 0.22;
+        } else if (player.targetX !== null && player.targetY !== null) {
+          const tx = player.targetX - player.x;
+          const ty = player.targetY - player.y;
+          const dist = Math.hypot(tx, ty);
+          if (dist > 0.015) {
+            player.x += (tx / dist) * player.speed;
+            player.y += (ty / dist) * player.speed * 1.1;
+            player.facing = tx < 0 ? -1 : 1;
+            player.walkT += 0.22;
+          } else {
+            player.targetX = null;
+            player.targetY = null;
+          }
+        }
+
+        player.x = Math.max(0.06, Math.min(0.94, player.x));
+        player.y = Math.max(0.50, Math.min(0.90, player.y));
+
+        if (Math.hypot(player.x - 0.22, player.y - 0.58) < 0.14) activeZone = 'bakery';
+        else if (Math.hypot(player.x - 0.78, player.y - 0.58) < 0.14) activeZone = 'wardrobe';
+        else activeZone = null;
+
+        if (townEnterBtn && townHintBadge) {
+          if (activeZone) {
+            townEnterBtn.classList.remove('hidden');
+            townEnterBtn.textContent = activeZone === 'bakery' ? '🧇 Enter Waffle Bakery' : '👕 Enter Wardrobe Shop';
+            townHintBadge.textContent = 'Press Enter or tap to go inside!';
+          } else {
+            townEnterBtn.classList.add('hidden');
+            townHintBadge.textContent = 'WASD / Arrows or Click to walk • Click a shop to enter';
+          }
+        }
+
+        clouds.forEach(c => { c.x += c.v; if (c.x > 1.18) c.x = -0.18; });
+
+        if (Math.random() < 0.04) smokePuffs.push({ x: 0.16, y: 0.28, r: 6, a: 0.72 });
+        for (let i = smokePuffs.length - 1; i >= 0; i--) {
+          const s = smokePuffs[i];
+          s.y -= 0.0012;
+          s.x += Math.sin(s.y * 24) * 0.0005;
+          s.r += 0.22;
+          s.a -= 0.008;
+          if (s.a <= 0) smokePuffs.splice(i, 1);
+        }
+      }
+
+      function drawTown() {
+        if (!townCanvas) return;
+        const ctx = townCanvas.getContext('2d');
+        const w = townCanvas.width;
+        const h = townCanvas.height;
+        const t = Date.now() / 1000;
+
+        // Golden-hour sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.5);
+        sky.addColorStop(0, '#0EA5E9');
+        sky.addColorStop(0.55, '#BAE6FD');
+        sky.addColorStop(0.84, '#FEF08A');
+        sky.addColorStop(1, '#FDE68A');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h * 0.5);
+
+        // Warm sun + soft glow
+        const sunX = w * 0.85, sunY = h * 0.16;
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 85);
+        sunGlow.addColorStop(0, 'rgba(254,240,138,0.95)');
+        sunGlow.addColorStop(0.45, 'rgba(253,224,71,0.4)');
+        sunGlow.addColorStop(1, 'rgba(253,224,71,0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath(); ctx.arc(sunX, sunY, 85, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FDE047';
+        ctx.beginPath(); ctx.arc(sunX, sunY, 26, 0, Math.PI * 2); ctx.fill();
+
+        // Fluffy cream-highlighted clouds
+        clouds.forEach(c => {
+          const cx = c.x * w, cy = c.y * h, r = 23 * c.s;
+          ctx.fillStyle = 'rgba(255,251,235,0.95)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.arc(cx + r * 0.9, cy - r * 0.25, r * 0.85, 0, Math.PI * 2);
+          ctx.arc(cx + r * 1.7, cy, r * 0.78, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Distant rolling hills
+        ctx.fillStyle = '#22C55E';
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.42);
+        ctx.quadraticCurveTo(w * 0.18, h * 0.31, w * 0.38, h * 0.44);
+        ctx.quadraticCurveTo(w * 0.68, h * 0.30, w, h * 0.43);
+        ctx.lineTo(w, h * 0.48); ctx.lineTo(0, h * 0.48); ctx.closePath(); ctx.fill();
+
+        // Drifting sky birds
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        for (let bi = 0; bi < 4; bi++) {
+          const bxBird = ((w * (0.2 + bi * 0.22) + t * (16 + bi * 4)) % (w + 60)) - 30;
+          const byBird = h * (0.14 + (bi % 2) * 0.06) + Math.sin(t * 2 + bi) * 5;
+          const flap = Math.sin(t * 7 + bi * 1.5) * 4;
+          ctx.beginPath();
+          ctx.moveTo(bxBird - 8, byBird + flap);
+          ctx.quadraticCurveTo(bxBird - 4, byBird - 4, bxBird, byBird);
+          ctx.quadraticCurveTo(bxBird + 4, byBird - 4, bxBird + 8, byBird + flap);
+          ctx.stroke();
+        }
+
+        // Spinning windmill on hill
+        const wmX = w * 0.42, wmY = h * 0.38;
+        ctx.fillStyle = '#FEF3C7'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(wmX - 10, wmY + 28); ctx.lineTo(wmX - 6, wmY - 4);
+        ctx.lineTo(wmX + 6, wmY - 4); ctx.lineTo(wmX + 10, wmY + 28);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath(); ctx.arc(wmX, wmY - 4, 7, Math.PI, 0); ctx.fill(); ctx.stroke();
+        ctx.save();
+        ctx.translate(wmX, wmY - 2);
+        ctx.rotate(t * 0.9);
+        ctx.fillStyle = '#FFFFFF';
+        for (let blade = 0; blade < 4; blade++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.fillRect(-3, 2, 6, 22);
+          ctx.strokeRect(-3, 2, 6, 22);
+        }
+        ctx.restore();
+
+        // Grass ground
+        ctx.fillStyle = '#86EFAC';
+        ctx.fillRect(0, h * 0.46, w, h * 0.54);
+
+        // Smooth leafy trees (draw dark outline backing first, then filled green circles — NO inner stroke seams!)
+        [
+          { x: 0.06, y: 0.46, s: 1.05 },
+          { x: 0.36, y: 0.46, s: 0.85 },
+          { x: 0.64, y: 0.46, s: 0.85 },
+          { x: 0.94, y: 0.46, s: 1.05 }
+        ].forEach(tr => {
+          const tx = w * tr.x, ty = h * tr.y, ts = tr.s;
+          ctx.fillStyle = '#92400E'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.5;
+          ctx.fillRect(tx - 6 * ts, ty - 28 * ts, 12 * ts, 32 * ts);
+          ctx.strokeRect(tx - 6 * ts, ty - 28 * ts, 12 * ts, 32 * ts);
+          const puffs = [{ ox: 0, oy: -42, r: 22 }, { ox: -14, oy: -32, r: 15 }, { ox: 14, oy: -32, r: 15 }];
+          ctx.fillStyle = '#111827';
+          puffs.forEach(p => { ctx.beginPath(); ctx.arc(tx + p.ox * ts, ty + p.oy * ts, p.r * ts + 2.5, 0, Math.PI * 2); ctx.fill(); });
+          ctx.fillStyle = '#22C55E';
+          puffs.forEach(p => { ctx.beginPath(); ctx.arc(tx + p.ox * ts, ty + p.oy * ts, p.r * ts, 0, Math.PI * 2); ctx.fill(); });
+        });
+
+        // Picket fence
+        ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#92400E'; ctx.lineWidth = 1.5;
+        for (let fx = 12; fx < w; fx += 26) {
+          ctx.fillRect(fx, h * 0.45, 8, 20);
+          ctx.strokeRect(fx, h * 0.45, 8, 20);
+        }
+
+        // Curved bunting string with triangle flags pinned directly onto the curve
+        ctx.strokeStyle = '#374151'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.28, h * 0.33);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.42, w * 0.72, h * 0.33);
+        ctx.stroke();
+        const flagCols = ['#F43F5E', '#FACC15', '#38BDF8', '#4ADE80', '#C084FC'];
+        for (let i = 1; i < 10; i++) {
+          const u = i / 10;
+          const fx = w * (0.28 + u * 0.44);
+          const fy = h * ((1 - u) * (1 - u) * 0.33 + 2 * (1 - u) * u * 0.42 + u * u * 0.33);
+          ctx.fillStyle = flagCols[i % flagCols.length];
+          ctx.beginPath();
+          ctx.moveTo(fx - 7, fy); ctx.lineTo(fx + 7, fy); ctx.lineTo(fx, fy + 14);
+          ctx.closePath(); ctx.fill();
+        }
+
+        // Central cobblestone plaza circle
+        ctx.fillStyle = '#FEF3C7'; ctx.strokeStyle = '#D97706'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.57, Math.min(130, w * 0.16), 42, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Stone archway behind fountain
+        ctx.strokeStyle = '#9CA3AF'; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(w * 0.5, h * 0.51, Math.min(66, w * 0.085), Math.PI, 0, false); ctx.stroke();
+        ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(w * 0.5, h * 0.51, Math.min(66, w * 0.085) + 5, Math.PI, 0, false); ctx.stroke();
+
+        // Cobblestone road
+        ctx.fillStyle = '#FDE68A';
+        ctx.fillRect(0, h * 0.62, w, h * 0.16);
+        ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 1.5;
+        const brickW = 36, brickH = 16;
+        for (let ry = h * 0.62; ry < h * 0.78 - 2; ry += brickH) {
+          const offset = (Math.floor((ry - h * 0.62) / brickH) % 2) * (brickW / 2);
+          for (let rx = -brickW + offset; rx < w; rx += brickW) ctx.strokeRect(rx, ry, brickW, brickH);
+        }
+        ctx.strokeStyle = '#D97706'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.62); ctx.lineTo(w, h * 0.62);
+        ctx.moveTo(0, h * 0.78); ctx.lineTo(w, h * 0.78);
+        ctx.stroke();
+
+        // Short walkways stopping cleanly at top edge of cobblestone road (h * 0.62)
+        ctx.fillStyle = '#FEF3C7'; ctx.strokeStyle = '#D97706'; ctx.lineWidth = 2;
+        ctx.fillRect(w * 0.22 - 22, h * 0.56, 44, h * 0.06);
+        ctx.strokeRect(w * 0.22 - 22, h * 0.56, 44, h * 0.06);
+        ctx.fillRect(w * 0.78 - 22, h * 0.56, 44, h * 0.06);
+        ctx.strokeRect(w * 0.78 - 22, h * 0.56, 44, h * 0.06);
+
+        // Chimney smoke
+        smokePuffs.forEach(s => {
+          ctx.fillStyle = 'rgba(255,255,255,' + s.a.toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Grounded Bakery building (left)
+        const bx = w * 0.22, by = h * 0.56, bw = Math.min(200, w * 0.28), bh = Math.min(126, h * 0.21);
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        ctx.beginPath(); ctx.ellipse(bx, by + 2, bw * 0.54, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#92400E'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 3;
+        ctx.fillRect(bx - bw * 0.32, by - bh * 1.25, 22, 38); ctx.strokeRect(bx - bw * 0.32, by - bh * 1.25, 22, 38);
+        ctx.fillStyle = '#FEF3C7';
+        ctx.fillRect(bx - bw / 2, by - bh, bw, bh); ctx.strokeRect(bx - bw / 2, by - bh, bw, bh);
+        // Terracotta roof
+        ctx.fillStyle = '#EA580C';
+        ctx.beginPath(); ctx.moveTo(bx - bw * 0.58, by - bh + 4); ctx.lineTo(bx, by - bh - 42); ctx.lineTo(bx + bw * 0.58, by - bh + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Door & warm glowing windows
+        ctx.fillStyle = '#92400E'; ctx.fillRect(bx - 18, by - 46, 36, 46); ctx.strokeRect(bx - 18, by - 46, 36, 46);
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(bx - bw * 0.42, by - 42, 32, 24); ctx.strokeRect(bx - bw * 0.42, by - 42, 32, 24);
+        ctx.fillRect(bx + bw * 0.42 - 32, by - 42, 32, 24); ctx.strokeRect(bx + bw * 0.42 - 32, by - 42, 32, 24);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(bx - 52, by - bh + 10, 104, 24); ctx.strokeRect(bx - 52, by - bh + 10, 104, 24);
+        ctx.fillStyle = '#111827'; ctx.font = 'bold 12px Fredoka, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🧇 BAKERY', bx, by - bh + 26);
+
+        // Grounded Wardrobe building (right)
+        const wx = w * 0.78, wy = h * 0.56;
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        ctx.beginPath(); ctx.ellipse(wx, wy + 2, bw * 0.54, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FCE7F3'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 3;
+        ctx.fillRect(wx - bw / 2, wy - bh, bw, bh); ctx.strokeRect(wx - bw / 2, wy - bh, bw, bh);
+        // Terracotta-rose roof
+        ctx.fillStyle = '#DB2777';
+        ctx.beginPath(); ctx.moveTo(wx - bw * 0.58, wy - bh + 4); ctx.lineTo(wx, wy - bh - 42); ctx.lineTo(wx + bw * 0.58, wy - bh + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#BE185D'; ctx.fillRect(wx - 18, wy - 46, 36, 46); ctx.strokeRect(wx - 18, wy - 46, 36, 46);
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(wx - bw * 0.42, wy - 42, 32, 24); ctx.strokeRect(wx - bw * 0.42, wy - 42, 32, 24);
+        ctx.fillRect(wx + bw * 0.42 - 32, wy - 42, 32, 24); ctx.strokeRect(wx + bw * 0.42 - 32, wy - 42, 32, 24);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(wx - 56, wy - bh + 10, 112, 24); ctx.strokeRect(wx - 56, wy - bh + 10, 112, 24);
+        ctx.fillStyle = '#111827';
+        ctx.fillText('👕 WARDROBE', wx, wy - bh + 26);
+
+        // Glowing wooden streetlamps
+        [0.37, 0.63].forEach(lxRatio => {
+          const lx = w * lxRatio, ly = h * 0.62;
+          ctx.fillStyle = '#78350F'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 2;
+          ctx.fillRect(lx - 3, ly - 58, 6, 58); ctx.strokeRect(lx - 3, ly - 58, 6, 58);
+          const glow = ctx.createRadialGradient(lx, ly - 62, 2, lx, ly - 62, 22);
+          glow.addColorStop(0, 'rgba(254,240,138,0.85)');
+          glow.addColorStop(1, 'rgba(254,240,138,0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(lx, ly - 62, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FEF08A';
+          ctx.beginPath(); ctx.arc(lx, ly - 62, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+
+        // Sparkling plaza fountain
+        const fx = w * 0.5, fy = h * 0.54;
+        ctx.fillStyle = '#E5E7EB'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(fx, fy, 44, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath(); ctx.ellipse(fx, fy - 2, 34, 11, 0, 0, Math.PI * 2); ctx.fill();
+        const spoutH = 22 + Math.sin(t * 6) * 5;
+        ctx.strokeStyle = '#BAE6FD'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(fx, fy - 4); ctx.lineTo(fx, fy - spoutH); ctx.stroke();
+
+        // Flowering bushes
+        [0.08, 0.31, 0.69, 0.92].forEach(r => {
+          const buX = w * r, buY = h * 0.61;
+          ctx.fillStyle = '#16A34A';
+          ctx.beginPath();
+          ctx.arc(buX, buY, 12, 0, Math.PI * 2);
+          ctx.arc(buX - 11, buY + 4, 9, 0, Math.PI * 2);
+          ctx.arc(buX + 11, buY + 4, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#F472B6'; ctx.beginPath(); ctx.arc(buX - 4, buY - 3, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(buX + 6, buY + 2, 2.5, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Wooden park benches
+        [0.35, 0.65].forEach(r => {
+          const bxBench = w * r, byBench = h * 0.83;
+          ctx.fillStyle = '#92400E'; ctx.strokeStyle = '#111827'; ctx.lineWidth = 2;
+          ctx.fillRect(bxBench - 22, byBench - 18, 44, 8); ctx.strokeRect(bxBench - 22, byBench - 18, 44, 8);
+          ctx.fillStyle = '#B45309';
+          ctx.fillRect(bxBench - 24, byBench - 8, 48, 7); ctx.strokeRect(bxBench - 24, byBench - 8, 48, 7);
+          ctx.fillStyle = '#451A03';
+          ctx.fillRect(bxBench - 18, byBench - 1, 5, 9);
+          ctx.fillRect(bxBench + 13, byBench - 1, 5, 9);
+        });
+
+        // Floating golden sparkles around central plaza
+        ctx.fillStyle = '#FEF08A';
+        for (let sp = 0; sp < 6; sp++) {
+          const sa = t * 1.4 + sp * (Math.PI / 3);
+          const sx = w * 0.5 + Math.cos(sa) * Math.min(110, w * 0.14);
+          const sy = h * 0.55 + Math.sin(sa * 2) * 18;
+          const sr = 2 + Math.sin(t * 5 + sp) * 1.2;
+          ctx.beginPath(); ctx.arc(sx, sy, Math.max(0.8, sr), 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Walkable Mini Noob wearing custom colors & equipped waffle hat
+        const px = player.x * w, py = player.y * h;
+        const bob = Math.abs(Math.sin(player.walkT)) * 4;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.ellipse(px, py + 2, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.translate(px, py - bob);
+        ctx.scale(player.facing, 1);
+        drawNoobCharacter(ctx, 0, 0, 0.44, state.torsoColor, state.legsColor, state.wornHat);
+        ctx.restore();
+      }
+
+      function townLoop() {
+        updateTown();
+        if (state.view === 'town') drawTown();
+        requestAnimationFrame(townLoop);
+      }
+
+      // =========================================================
+      // 10. EVENT LISTENERS & CLEAN INITIALIZATION
+      // =========================================================
+      window.addEventListener('resize', resizeTownCanvas);
+      window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (e.code === 'Enter' && state.view === 'town' && activeZone) enterZone(activeZone);
+      });
+      window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+      if (townCanvas) {
+        townCanvas.addEventListener('click', e => {
+          const rect = townCanvas.getBoundingClientRect();
+          const cx = (e.clientX - rect.left) / rect.width;
+          const cy = (e.clientY - rect.top) / rect.height;
+
+          // Allow clicking directly on Bakery or Wardrobe buildings
+          if (Math.abs(cx - 0.22) < 0.12 && cy > 0.32 && cy < 0.58) {
+            enterZone('bakery');
+            return;
+          }
+          if (Math.abs(cx - 0.78) < 0.12 && cy > 0.32 && cy < 0.58) {
+            enterZone('wardrobe');
+            return;
+          }
+          player.targetX = cx;
+          player.targetY = Math.max(0.50, Math.min(0.90, cy));
+        });
+      }
+
+      if (townToBakeryBtn) townToBakeryBtn.addEventListener('click', () => enterZone('bakery'));
+      if (townToWardrobeBtn) townToWardrobeBtn.addEventListener('click', () => enterZone('wardrobe'));
+      if (townEnterBtn) townEnterBtn.addEventListener('click', () => { if (activeZone) enterZone(activeZone); });
+      if (bakeryBackBtn) bakeryBackBtn.addEventListener('click', () => { playPop(480, 0.08); switchView('town'); });
+      if (wardrobeBackBtn) wardrobeBackBtn.addEventListener('click', () => { playPop(480, 0.08); switchView('town'); });
+      if (wardrobeToBakeryBtn) wardrobeToBakeryBtn.addEventListener('click', () => { playPop(520, 0.08); switchView('bakery'); });
+
+      if (soundToggleBtn) {
+        soundToggleBtn.addEventListener('click', () => {
+          state.soundOn = !state.soundOn;
+          soundToggleBtn.textContent = state.soundOn ? '🔊' : '🔇';
+        });
+      }
+
+      if (cookStartBtn) cookStartBtn.addEventListener('click', startCooking);
+      if (cookStopBtn) cookStopBtn.addEventListener('click', stopCooking);
+      if (saveHatBtn) saveHatBtn.addEventListener('click', saveCurrentHat);
+
+      if (ironDropZone) {
+        ironDropZone.addEventListener('click', () => {
+          if (state.cooking) stopCooking();
+          else startCooking();
+        });
+        ironDropZone.addEventListener('dragover', e => {
+          e.preventDefault();
+          ironDropZone.classList.add('iron-hover-glow');
+        });
+        ironDropZone.addEventListener('dragleave', () => {
+          ironDropZone.classList.remove('iron-hover-glow');
+        });
+        ironDropZone.addEventListener('drop', e => {
+          e.preventDefault();
+          ironDropZone.classList.remove('iron-hover-glow');
+          try {
+            const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+            if (data && data.type && data.id) applyIngredient(data.type, data.id);
+          } catch (err) {}
+        });
+      }
+
+      // Initialize app cleanly
+      loadUserData();
+      renderBatters();
+      renderToppings();
+      renderAllColorPickers();
+      renderHatTrays();
+      updateIronPreview();
+      applyColors();
+      switchView('town');
+      townLoop();
+    })();
+  </script>
+</body>
+</html>
