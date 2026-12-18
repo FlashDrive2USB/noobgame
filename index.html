@@ -1510,6 +1510,48 @@
         }
 
         // Walkable Mini Noob wearing custom colors & equipped waffle hat
+        // 1. 繪製其他在線玩家（含平滑移動、衣服顏色、自製鬆餅帽與名牌）
+        const others = (window.multiplayer && window.multiplayer.others) || {};
+        if (!window._smoothPlayers) window._smoothPlayers = {};
+
+        Object.entries(others).forEach(([id, p]) => {
+          if (!window._smoothPlayers[id]) {
+            window._smoothPlayers[id] = { x: p.x, y: p.y, walkT: 0 };
+          }
+          const sp = window._smoothPlayers[id];
+          const moveDist = Math.hypot(p.x - sp.x, p.y - sp.y);
+          sp.x += (p.x - sp.x) * 0.2;
+          sp.y += (p.y - sp.y) * 0.2;
+          if (moveDist > 0.002) sp.walkT += 0.22;
+
+          const opx = sp.x * w;
+          const opy = sp.y * h;
+          const obob = Math.abs(Math.sin(sp.walkT)) * 4;
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(0,0,0,0.18)';
+          ctx.beginPath(); ctx.ellipse(opx, opy + 2, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+          ctx.save();
+          ctx.translate(opx, opy - obob);
+          ctx.scale(p.facing || 1, 1);
+          drawNoobCharacter(ctx, 0, 0, 0.44, p.torsoColor || 'blue', p.legsColor || 'green', p.wornHat || null);
+          ctx.restore();
+
+          // 玩家頭頂名牌
+          ctx.fillStyle = 'rgba(255,255,255,0.88)';
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(opx - 32, opy - 84, 64, 15);
+          ctx.strokeRect(opx - 32, opy - 84, 64, 15);
+          ctx.fillStyle = '#111827';
+          ctx.font = 'bold 9px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(id.replace('noob_', 'Noob #'), opx, opy - 73);
+          ctx.restore();
+        });
+
+        // 2. 繪製你自己（Walkable Mini Noob）
         const px = player.x * w, py = player.y * h;
         const bob = Math.abs(Math.sin(player.walkT)) * 4;
         ctx.save();
@@ -1521,9 +1563,33 @@
         ctx.restore();
       }
 
+      // 3. 每 80ms 將自己的位置、顏色與帽子同步到 Firebase
+      let lastSyncTime = 0;
+      function syncMultiplayerNow() {
+        if (!window.multiplayer || !window.multiplayer.sync) return;
+        const now = Date.now();
+        if (now - lastSyncTime < 80) return;
+        lastSyncTime = now;
+        window.multiplayer.sync({
+          x: Number(player.x.toFixed(4)),
+          y: Number(player.y.toFixed(4)),
+          facing: player.facing,
+          torsoColor: state.torsoColor,
+          legsColor: state.legsColor,
+          wornHat: state.wornHat ? {
+            batter: state.wornHat.batter,
+            toppings: state.wornHat.toppings || [],
+            cookResult: state.wornHat.cookResult || 'golden'
+          } : null
+        });
+      }
+
       function townLoop() {
         updateTown();
-        if (state.view === 'town') drawTown();
+        if (state.view === 'town') {
+          drawTown();
+          syncMultiplayerNow();
+        }
         requestAnimationFrame(townLoop);
       }
 
